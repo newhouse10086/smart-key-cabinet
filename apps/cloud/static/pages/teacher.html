@@ -1,0 +1,520 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>鏁欏笀绔?/title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",Helvetica,Arial,sans-serif;
+      line-height:1.6;background:#f0f2f5;color:#1f1f1f;min-height:100vh;
+    }
+
+    /* ---- Header / Navbar ---- */
+    .navbar{
+      background:linear-gradient(135deg,#1677ff 0%,#4096ff 100%);
+      color:#fff;padding:0 24px;height:56px;
+      display:flex;align-items:center;justify-content:space-between;
+      box-shadow:0 2px 8px rgba(0,0,0,.15);position:sticky;top:0;z-index:100;
+    }
+    .navbar-brand{font-size:20px;font-weight:600;letter-spacing:.5px;display:flex;align-items:center;gap:10px}
+    .navbar-brand .icon{
+      width:32px;height:32px;background:rgba(255,255,255,.2);border-radius:8px;
+      display:flex;align-items:center;justify-content:center;font-size:18px;
+    }
+    .navbar-links{display:flex;gap:6px}
+    .navbar-links a{
+      color:rgba(255,255,255,.85);text-decoration:none;padding:6px 14px;border-radius:6px;
+      font-size:14px;transition:all .2s;
+    }
+    .navbar-links a:hover{background:rgba(255,255,255,.18);color:#fff}
+    .navbar-links a.active{background:rgba(255,255,255,.22);color:#fff;font-weight:500}
+
+    /* ---- Layout ---- */
+    .container{max-width:1160px;margin:0 auto;padding:24px 20px 48px}
+
+    .page-desc{
+      color:#595959;font-size:14px;margin-bottom:24px;padding:12px 16px;
+      background:#fff;border-radius:8px;border-left:3px solid #1677ff;
+      box-shadow:0 1px 3px rgba(0,0,0,.06);
+    }
+
+    /* ---- Cards ---- */
+    .card{
+      background:#fff;border-radius:12px;padding:24px;margin-bottom:20px;
+      box-shadow:0 1px 4px rgba(0,0,0,.08),0 2px 12px rgba(0,0,0,.04);
+      transition:box-shadow .2s;
+    }
+    .card:hover{box-shadow:0 2px 8px rgba(0,0,0,.1),0 4px 20px rgba(0,0,0,.06)}
+    .card-header{
+      font-size:17px;font-weight:600;color:#1f1f1f;margin-bottom:18px;
+      padding-bottom:12px;border-bottom:1px solid #f0f0f0;
+      display:flex;align-items:center;gap:8px;
+    }
+    .card-header .dot{
+      width:8px;height:8px;border-radius:50%;background:#1677ff;flex-shrink:0;
+    }
+
+    /* ---- Grid layout ---- */
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    @media(max-width:900px){.grid{grid-template-columns:1fr}}
+
+    /* ---- Form elements ---- */
+    .form-group{margin-bottom:14px}
+    .form-group label{
+      display:block;font-size:13px;font-weight:500;color:#595959;margin-bottom:5px;
+    }
+    .form-row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+
+    input[type="text"],input[type="email"],input[type="tel"],input[type="password"],input[type="password"],
+    input[type="datetime-local"],input:not([type]){
+      width:100%;height:38px;padding:0 12px;border:1px solid #d9d9d9;border-radius:8px;
+      font-size:14px;color:#1f1f1f;background:#fff;outline:none;transition:border-color .2s,box-shadow .2s;
+    }
+    input[type="text"]:focus,input[type="email"]:focus,input[type="tel"]:focus,input[type="password"]:focus,input[type="password"]:focus,
+    input[type="datetime-local"]:focus,input:not([type]):focus{
+      border-color:#1677ff;box-shadow:0 0 0 3px rgba(22,119,255,.12);
+    }
+    input::placeholder{color:#bfbfbf}
+
+    input[type="file"]{
+      font-size:13px;color:#595959;padding:6px 0;
+      border:none;background:transparent;
+    }
+    input[type="file"]::file-selector-button{
+      padding:6px 14px;border:1px solid #d9d9d9;border-radius:6px;
+      background:#fafafa;color:#1f1f1f;font-size:13px;cursor:pointer;
+      margin-right:10px;transition:all .2s;
+    }
+    input[type="file"]::file-selector-button:hover{
+      border-color:#1677ff;color:#1677ff;background:#f0f7ff;
+    }
+
+    /* ---- Buttons ---- */
+    button,.btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:6px;
+      height:38px;padding:0 20px;border:none;border-radius:8px;
+      font-size:14px;font-weight:500;cursor:pointer;transition:all .2s;
+      white-space:nowrap;
+    }
+    .btn-primary,button:not(.btn-secondary):not(.btn-outline):not(.btn-danger){
+      background:linear-gradient(135deg,#1677ff,#4096ff);color:#fff;
+      box-shadow:0 2px 6px rgba(22,119,255,.3);
+    }
+    .btn-primary:hover,button:not(.btn-secondary):not(.btn-outline):not(.btn-danger):hover{
+      background:linear-gradient(135deg,#0958d9,#1677ff);
+      box-shadow:0 3px 10px rgba(22,119,255,.35);transform:translateY(-1px);
+    }
+    .btn-primary:active,button:not(.btn-secondary):not(.btn-outline):not(.btn-danger):active{
+      transform:translateY(0);box-shadow:0 1px 4px rgba(22,119,255,.25);
+    }
+    .btn-secondary,button.secondary{
+      background:#f5f5f5;color:#595959;border:1px solid #d9d9d9;
+      box-shadow:none;
+    }
+    .btn-secondary:hover,button.secondary:hover{
+      color:#1677ff;border-color:#1677ff;background:#f0f7ff;
+    }
+    .btn-danger{background:#ff4d4f;color:#fff;box-shadow:0 2px 6px rgba(255,77,79,.25)}
+    .btn-danger:hover{background:#ff7875;box-shadow:0 3px 10px rgba(255,77,79,.3);transform:translateY(-1px)}
+    .btn-outline{
+      background:transparent;color:#1677ff;border:1px solid #1677ff;
+    }
+    .btn-outline:hover{background:#f0f7ff}
+
+    /* ---- Status areas ---- */
+    .status{
+      white-space:pre-wrap;word-break:break-all;
+      background:#f9fafb;border:1px solid #e8e8e8;border-radius:8px;
+      padding:10px 14px;margin-top:12px;font-size:13px;color:#595959;
+      min-height:20px;line-height:1.6;max-height:240px;overflow-y:auto;
+    }
+    .status:empty{padding:0;border:none;margin-top:0;min-height:0}
+
+    /* ---- Tables ---- */
+    .table-wrap{overflow-x:auto;margin-top:14px;border-radius:8px;border:1px solid #e8e8e8}
+    table{border-collapse:collapse;width:100%;font-size:13px}
+    th{
+      background:#fafafa;font-weight:600;color:#595959;text-align:left;
+      padding:10px 14px;border-bottom:2px solid #e8e8e8;white-space:nowrap;
+    }
+    td{
+      padding:10px 14px;border-bottom:1px solid #f0f0f0;
+      text-align:left;vertical-align:top;color:#1f1f1f;
+    }
+    tr:last-child td{border-bottom:none}
+    tbody tr:hover,tr:hover{background:#f6f9ff}
+    tr:nth-child(even){background:#fafbfc}
+    tr:nth-child(even):hover{background:#f0f5ff}
+    table:empty{display:none}
+
+    /* ---- Face preview ---- */
+    .preview{
+      max-width:160px;max-height:160px;border-radius:10px;
+      border:2px dashed #e8e8e8;background:#fafafa;display:block;margin-top:10px;
+      object-fit:cover;
+    }
+    .preview[src=""]{display:none}
+    .preview:not([src]){display:none}
+
+    /* ---- Teacher info block ---- */
+    .info-block{
+      background:#f6f9ff;border:1px solid #d6e4ff;border-radius:8px;
+      padding:12px 16px;font-size:13px;color:#1f1f1f;
+      white-space:pre-wrap;word-break:break-all;
+      line-height:1.7;max-height:240px;overflow-y:auto;
+    }
+
+    /* ---- Utility ---- */
+    .hidden{display:none}
+    .muted{color:#8c8c8c;font-size:13px}
+    .mt-12{margin-top:12px}
+    .mb-8{margin-bottom:8px}
+    .flex-end{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+
+    /* ---- Login card special ---- */
+    .login-card{
+      max-width:480px;margin:0 auto 24px;
+      border-top:3px solid #1677ff;
+    }
+
+    /* ---- Section title with action ---- */
+    .section-actions{
+      display:flex;align-items:center;justify-content:space-between;
+      margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid #f0f0f0;
+    }
+    .section-actions h3{
+      font-size:17px;font-weight:600;color:#1f1f1f;
+      display:flex;align-items:center;gap:8px;margin:0;
+    }
+    .section-actions h3 .dot{
+      width:8px;height:8px;border-radius:50%;background:#1677ff;flex-shrink:0;
+    }
+
+    /* ---- Responsive ---- */
+    @media(max-width:600px){
+      .navbar{padding:0 14px;height:50px}
+      .navbar-brand{font-size:17px}
+      .navbar-links a{padding:5px 10px;font-size:13px}
+      .container{padding:16px 12px 32px}
+      .card{padding:18px 16px}
+      .form-row{flex-direction:column;gap:0}
+      .form-row .form-group{width:100%}
+      button,.btn{height:36px;padding:0 16px;font-size:13px}
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ======== Navbar ======== -->
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <div class="icon">&#128273;</div>
+      <span>鏅鸿兘閽ュ寵鏌?&middot; 鏁欏笀绔?/span>
+    </div>
+    <div class="navbar-links">
+      <a href="/admin">绠＄悊绔?/a>
+      <a href="/student">瀛︾敓绔?/a>
+      <a href="/teacher" class="active">鏁欏笀绔?/a>
+    </div>
+  </nav>
+
+  <div class="container">
+
+    <p class="page-desc">
+      鏁欏笀鍙櫥褰曞悗缁存姢涓汉璧勬枡銆侀绾﹂挜鍖欍€佹煡鐪嬪拰鍙栨秷鏈汉棰勭害銆佽繙绋嬪紑閿佷笌鏌ョ湅鏈汉寮€閿佽姹傘€?    </p>
+
+    <!-- ======== Login ======== -->
+    <div class="card login-card">
+      <div class="card-header"><span class="dot"></span>鏁欏笀鐧诲綍</div>
+      <div class="form-row">
+        <div class="form-group" style="flex:1;min-width:160px">
+          <label for="loginUserNo">Account</label>
+          <input id="loginUserNo" type="text" placeholder="Enter work no / email / phone" />
+        </div>
+        <div class="form-group" style="flex:1;min-width:160px">
+          <label for="loginPassword">密码</label>
+          <input id="loginPassword" type="password" placeholder="请输入登录密码" />
+        </div>
+      </div>
+      <div class="flex-end">
+        <button class="btn-secondary" onclick="logoutTeacher()">閫€鍑虹櫥褰?/button>
+        <button onclick="loginTeacher()">鐧?褰?/button>
+      </div>
+      <div id="loginStatus" class="status"></div>
+      <div class="form-row" style="margin-top:12px">
+        <div class="form-group" style="flex:1;min-width:160px">
+          <label for="resetIdentifier">Forgot Password</label>
+          <input id="resetIdentifier" type="text" placeholder="Enter work no / email / phone" />
+        </div>
+        <div class="form-group" style="flex:1;min-width:160px">
+          <label for="resetPhone">Phone</label>
+          <input id="resetPhone" type="text" placeholder="Registered phone" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="flex:1;min-width:160px">
+          <label for="resetCode">SMS Code</label>
+          <input id="resetCode" type="text" placeholder="Enter code" />
+        </div>
+        <div class="form-group" style="flex:1;min-width:160px">
+          <label for="resetNewPassword">New Password</label>
+          <input id="resetNewPassword" type="password" placeholder="At least 6 characters" />
+        </div>
+      </div>
+      <div class="flex-end">
+        <button class="btn-secondary" onclick="sendTeacherResetCode()">Send Code</button>
+        <button onclick="resetTeacherPassword()">Reset Password</button>
+      </div>
+      <div id="resetStatus" class="status"></div>
+    </div>
+
+    <!-- ======== Main App (hidden until login) ======== -->
+    <div id="teacherApp" class="hidden">
+
+      <!-- Current teacher info -->
+      <div class="card">
+        <div class="card-header"><span class="dot"></span>褰撳墠鏁欏笀淇℃伅</div>
+        <div id="teacherInfo" class="info-block"></div>
+      </div>
+
+      <!-- Grid: Profile + Reservation -->
+      <div class="grid">
+
+        <!-- Profile Maintenance -->
+        <div class="card">
+          <div class="card-header"><span class="dot"></span>璧勬枡缁存姢</div>
+          <div class="form-group">
+            <label for="profileName">濮撳悕</label>
+            <input id="profileName" type="text" placeholder="璇疯緭鍏ュ鍚? />
+          </div>
+          <div class="form-group">
+            <label for="profileEmail">閭</label>
+            <input id="profileEmail" type="text" placeholder="璇疯緭鍏ラ偖绠? />
+          </div>
+          <div class="form-group">
+            <label for="profilePhone">鎵嬫満鍙?/label>
+            <input id="profilePhone" type="text" placeholder="璇疯緭鍏ユ墜鏈哄彿" />
+          </div>
+          <div class="form-group">
+            <label for="profileDept">閮ㄩ棬 / 瀛﹂櫌</label>
+            <input id="profileDept" type="text" placeholder="璇疯緭鍏ラ儴闂ㄦ垨瀛﹂櫌" />
+          </div>
+          <div class="form-group">
+            <label>浜鸿劯鐓х墖</label>
+            <input id="profileFaceFile" type="file" accept="image/*" />
+          </div>
+          <img id="profilePreview" class="preview" alt="" />
+          <div class="flex-end">
+            <button onclick="saveProfile()">淇濆瓨璧勬枡</button>
+          </div>
+          <div id="profileStatus" class="status"></div>
+        </div>
+
+        <!-- New Reservation -->
+        <div class="card">
+          <div class="card-header"><span class="dot"></span>鏂板缓棰勭害</div>
+          <div class="form-group">
+            <label for="reservationDeviceCode">璁惧缂栫爜</label>
+            <input id="reservationDeviceCode" type="text" placeholder="璇疯緭鍏ヨ澶囩紪鐮? />
+          </div>
+          <div class="form-group">
+            <label for="reservationLockerNo">鏌滈棬鍙?/label>
+            <input id="reservationLockerNo" type="text" placeholder="璇疯緭鍏ユ煖闂ㄥ彿" />
+          </div>
+          <div class="form-group">
+            <label for="reservationStart">寮€濮嬫椂闂?/label>
+            <input id="reservationStart" type="datetime-local" />
+          </div>
+          <div class="form-group">
+            <label for="reservationEnd">缁撴潫鏃堕棿</label>
+            <input id="reservationEnd" type="datetime-local" />
+          </div>
+          <div class="form-group">
+            <label for="reservationPurpose">鐢ㄩ€?/label>
+            <input id="reservationPurpose" type="text" placeholder="璇疯緭鍏ョ敤閫旇鏄? />
+          </div>
+          <div class="flex-end">
+            <button onclick="createReservation()">鎻愪氦棰勭害</button>
+          </div>
+          <div id="reservationStatus" class="status"></div>
+        </div>
+
+      </div>
+
+      <!-- Grid: Remote Unlock + Unlock Requests -->
+      <div class="grid">
+
+        <!-- Remote Unlock -->
+        <div class="card">
+          <div class="card-header"><span class="dot"></span>杩滅▼寮€閿?/div>
+          <div class="form-group">
+            <label for="unlockDeviceCode">璁惧缂栫爜</label>
+            <input id="unlockDeviceCode" type="text" placeholder="璇疯緭鍏ヨ澶囩紪鐮? />
+          </div>
+          <div class="form-group">
+            <label for="unlockLockerNo">鏌滈棬鍙?/label>
+            <input id="unlockLockerNo" type="text" placeholder="璇疯緭鍏ユ煖闂ㄥ彿" />
+          </div>
+          <div class="flex-end">
+            <button onclick="remoteUnlock()">杩滅▼寮€閿?/button>
+          </div>
+          <div id="unlockStatus" class="status"></div>
+        </div>
+
+        <!-- Unlock Requests -->
+        <div class="card">
+          <div class="section-actions">
+            <h3><span class="dot"></span>鎴戠殑寮€閿佽姹?/h3>
+            <button class="btn-outline" onclick="loadUnlockRequests()">鍒锋柊璇锋眰</button>
+          </div>
+          <div class="table-wrap">
+            <table id="unlockTable"></table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- My Reservations (full width) -->
+      <div class="card">
+        <div class="section-actions">
+          <h3><span class="dot"></span>鎴戠殑棰勭害</h3>
+          <button class="btn-outline" onclick="loadReservations()">鍒锋柊棰勭害</button>
+        </div>
+        <div class="table-wrap">
+          <table id="reservationTable"></table>
+        </div>
+      </div>
+
+    </div><!-- /teacherApp -->
+
+  </div><!-- /container -->
+
+<script>
+const STORAGE_KEY = 'teacher_session';
+async function api(url, options={}){const response=await fetch(url,{headers:{'Content-Type':'application/json'},...options}); const data=await response.json(); if(!response.ok){throw new Error(data.detail || JSON.stringify(data))} return data;}
+function setStatus(id, value){document.getElementById(id).textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2)}
+function toIso(local){if(!local)return null;return new Date(local).toISOString()}
+function toImageSrc(value){if(!value)return ''; return value.startsWith('data:') ? value : `data:image/*;base64,${value}`}
+function readFileAsDataUrl(fileInput){return new Promise((resolve,reject)=>{const file=fileInput.files && fileInput.files[0]; if(!file){resolve('');return;} const reader=new FileReader(); reader.onload=()=>resolve(String(reader.result||'')); reader.onerror=reject; reader.readAsDataURL(file);})}
+function currentSession(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'null')}catch(e){return null}}
+function saveSession(session){localStorage.setItem(STORAGE_KEY, JSON.stringify(session))}
+function clearSession(){localStorage.removeItem(STORAGE_KEY)}
+function ensureTeacher(){const session=currentSession(); if(!session || !session.user_no){throw new Error('璇峰厛鐧诲綍鏁欏笀璐﹀彿')} return session}
+
+profileFaceFile.addEventListener('change', async()=>{profilePreview.src = await readFileAsDataUrl(profileFaceFile)});
+
+function renderSession(){
+  const session=currentSession();
+  if(!session){teacherApp.classList.add('hidden'); setStatus('loginStatus','鏈櫥褰?); teacherInfo.textContent=''; return;}
+  teacherApp.classList.remove('hidden');
+  teacherInfo.textContent = JSON.stringify(session.item || {}, null, 2);
+  profileName.value = session.item?.user_name || '';
+  profileEmail.value = session.item?.email || '';
+  profilePhone.value = session.item?.phone || '';
+  profileDept.value = session.item?.department || '';
+  profilePreview.src = toImageSrc(session.item?.face_image_base64 || '');
+  setStatus('loginStatus', `宸茬櫥褰曪細${session.user_no}`);
+}
+
+async function loginTeacher(){
+  try{
+    const result = await api('/api/auth/login',{method:'POST',body:JSON.stringify({identifier:loginUserNo.value.trim(),password:loginPassword.value})});
+    if(result.item.role !== 'teacher' && result.item.role !== 'admin'){throw new Error('褰撳墠璐﹀彿涓嶆槸鏁欏笀/绠＄悊鍛樿鑹?)}
+    saveSession({user_no:result.item.user_no,item:result.item});
+    renderSession();
+    await loadReservations();
+    await loadUnlockRequests();
+  }catch(error){setStatus('loginStatus', error.message)}
+}
+
+function logoutTeacher(){clearSession(); renderSession(); reservationTable.innerHTML=''; unlockTable.innerHTML='';}
+async function sendTeacherResetCode(){
+  try{
+    const result = await api('/api/auth/password-reset/send-code',{method:'POST',body:JSON.stringify({identifier:resetIdentifier.value.trim(),phone:resetPhone.value.trim()})});
+    setStatus('resetStatus', result.message || result);
+  }catch(error){setStatus('resetStatus', error.message)}
+}
+
+async function resetTeacherPassword(){
+  try{
+    const result = await api('/api/auth/password-reset',{method:'POST',body:JSON.stringify({identifier:resetIdentifier.value.trim(),phone:resetPhone.value.trim(),code:resetCode.value.trim(),new_password:resetNewPassword.value})});
+    setStatus('resetStatus', result.message || result);
+  }catch(error){setStatus('resetStatus', error.message)}
+}
+
+async function refreshProfile(){
+  const session=ensureTeacher();
+  const result=await api(`/api/users/${encodeURIComponent(session.user_no)}`);
+  saveSession({user_no:session.user_no,item:result.item});
+  renderSession();
+}
+
+async function saveProfile(){
+  try{
+    const session=ensureTeacher();
+    const faceImage=await readFileAsDataUrl(profileFaceFile);
+    const body={user_name:profileName.value.trim(),email:profileEmail.value.trim(),phone:profilePhone.value.trim(),department:profileDept.value.trim()};
+    if(faceImage){body.face_image_base64 = faceImage}
+    const result=await api(`/api/users/${encodeURIComponent(session.user_no)}`,{method:'PUT',body:JSON.stringify(body)});
+    saveSession({user_no:session.user_no,item:result.item});
+    renderSession();
+    setStatus('profileStatus', result);
+  }catch(error){setStatus('profileStatus', error.message)}
+}
+
+async function createReservation(){
+  try{
+    const session=ensureTeacher();
+    const body={borrower_no:session.user_no,device_code:reservationDeviceCode.value.trim(),locker_no:reservationLockerNo.value.trim(),start_time:toIso(reservationStart.value),end_time:toIso(reservationEnd.value),purpose:reservationPurpose.value.trim()};
+    const result=await api('/api/reservations',{method:'POST',body:JSON.stringify(body)});
+    setStatus('reservationStatus', result);
+    await loadReservations();
+  }catch(error){setStatus('reservationStatus', error.message)}
+}
+
+async function cancelReservation(id){
+  try{
+    const session=ensureTeacher();
+    const result=await api(`/api/users/${encodeURIComponent(session.user_no)}/reservations/${encodeURIComponent(id)}/cancel`,{method:'POST'});
+    setStatus('reservationStatus', result);
+    await loadReservations();
+  }catch(error){setStatus('reservationStatus', error.message)}
+}
+
+async function loadReservations(){
+  try{
+    const session=ensureTeacher();
+    const data=await api(`/api/users/${encodeURIComponent(session.user_no)}/reservations`);
+    const rows=['<tr><th>ID</th><th>璁惧</th><th>鏌滈棬</th><th>寮€濮?/th><th>缁撴潫</th><th>鐘舵€?/th><th>鐢ㄩ€?/th><th>鎿嶄綔</th></tr>'];
+    for(const item of data.items){rows.push(`<tr><td>${item.reservation_id}</td><td>${item.device_code}</td><td>${item.locker_no}</td><td>${item.start_time}</td><td>${item.end_time}</td><td>${item.reservation_status}</td><td>${item.purpose || ''}</td><td><button class="secondary" onclick="cancelReservation('${item.reservation_id}')">鍙栨秷</button></td></tr>`)}
+    reservationTable.innerHTML=rows.join('');
+  }catch(error){setStatus('reservationStatus', error.message)}
+}
+
+async function remoteUnlock(){
+  try{
+    const session=ensureTeacher();
+    const result=await api('/api/unlock',{method:'POST',body:JSON.stringify({borrower_no:session.user_no,device_code:unlockDeviceCode.value.trim(),locker_no:unlockLockerNo.value.trim()})});
+    setStatus('unlockStatus', result);
+    await loadUnlockRequests();
+  }catch(error){setStatus('unlockStatus', error.message)}
+}
+
+async function loadUnlockRequests(){
+  try{
+    const session=ensureTeacher();
+    const data=await api(`/api/users/${encodeURIComponent(session.user_no)}/unlock-requests`);
+    const rows=['<tr><th>璇锋眰ID</th><th>璁惧</th><th>鏌滈棬</th><th>鐘舵€?/th><th>鍒涘缓鏃堕棿</th></tr>'];
+    for(const item of data.items){rows.push(`<tr><td>${item.unlock_request_id}</td><td>${item.device_code}</td><td>${item.locker_no}</td><td>${item.request_status}</td><td>${item.created_at}</td></tr>`)}
+    unlockTable.innerHTML=rows.join('');
+  }catch(error){setStatus('unlockStatus', error.message)}
+}
+
+renderSession();
+if(currentSession()){refreshProfile().catch(()=>{}); loadReservations(); loadUnlockRequests();}
+</script>
+</body>
+</html>
+

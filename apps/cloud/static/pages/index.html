@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>云端控制台</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #1677ff;
+      --primary-hover: #4096ff;
+      --primary-dark: #0958d9;
+      --primary-bg: #e6f4ff;
+      --primary-border: #91caff;
+      --success: #52c41a;
+      --success-bg: #f6ffed;
+      --warning: #faad14;
+      --warning-bg: #fffbe6;
+      --danger: #ff4d4f;
+      --danger-hover: #ff7875;
+      --danger-bg: #fff2f0;
+      --gray-50: #fafafa;
+      --gray-100: #f5f5f5;
+      --gray-200: #f0f0f0;
+      --gray-300: #d9d9d9;
+      --gray-400: #bfbfbf;
+      --gray-500: #8c8c8c;
+      --gray-600: #595959;
+      --gray-700: #434343;
+      --gray-800: #262626;
+      --gray-900: #141414;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --shadow-sm: 0 1px 2px 0 rgba(0,0,0,0.03), 0 1px 6px -1px rgba(0,0,0,0.02), 0 2px 4px 0 rgba(0,0,0,0.02);
+      --shadow-md: 0 3px 6px -4px rgba(0,0,0,0.12), 0 6px 16px 0 rgba(0,0,0,0.08), 0 9px 28px 8px rgba(0,0,0,0.05);
+      --shadow-lg: 0 6px 16px -8px rgba(0,0,0,0.08), 0 9px 28px 0 rgba(0,0,0,0.05), 0 12px 48px 16px rgba(0,0,0,0.03);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", sans-serif;
+      line-height: 1.6;
+      background: #f0f2f5;
+      color: var(--gray-800);
+      min-height: 100vh;
+    }
+
+    /* ── Header / Navbar ── */
+    .header {
+      background: linear-gradient(135deg, #001529 0%, #003a8c 100%);
+      color: #fff;
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+    .header-brand-icon {
+      width: 28px;
+      height: 28px;
+      background: var(--primary);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+    .header-nav {
+      display: flex;
+      gap: 4px;
+    }
+    .header-nav a {
+      color: rgba(255,255,255,0.75);
+      text-decoration: none;
+      padding: 6px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+    .header-nav a:hover { color: #fff; background: rgba(255,255,255,0.1); }
+    .header-nav a.active { color: #fff; background: var(--primary); }
+
+    /* ── Layout ── */
+    .page-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px 24px 48px;
+    }
+    .page-description {
+      background: var(--primary-bg);
+      border: 1px solid var(--primary-border);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      font-size: 14px;
+      color: var(--primary-dark);
+      margin-bottom: 24px;
+      line-height: 1.7;
+    }
+
+    /* ── Section Cards ── */
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+
+    section {
+      background: #fff;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 0;
+      margin-bottom: 20px;
+      border: 1px solid var(--gray-200);
+      overflow: hidden;
+      transition: box-shadow 0.2s;
+    }
+    section:hover { box-shadow: var(--shadow-md); }
+
+    .section-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--gray-200);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-header h2 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--gray-800);
+      margin: 0;
+    }
+    .section-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .section-icon.blue { background: var(--primary-bg); }
+    .section-icon.green { background: var(--success-bg); }
+    .section-icon.orange { background: var(--warning-bg); }
+    .section-icon.red { background: var(--danger-bg); }
+
+    .section-body { padding: 20px; }
+
+    /* ── Form Elements ── */
+    .form-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      margin-bottom: 12px;
+    }
+    .form-row:last-child { margin-bottom: 0; }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .form-group label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--gray-600);
+    }
+
+    input, select, textarea {
+      padding: 8px 12px;
+      border: 1px solid var(--gray-300);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      color: var(--gray-800);
+      background: #fff;
+      transition: all 0.2s;
+      outline: none;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(22,119,255,0.15);
+    }
+    input::placeholder, textarea::placeholder { color: var(--gray-400); }
+    input[type="file"] {
+      padding: 6px 8px;
+      font-size: 13px;
+      cursor: pointer;
+      background: var(--gray-50);
+    }
+    input[type="datetime-local"] { min-width: 200px; }
+    .wide { min-width: 220px; }
+
+    /* ── Buttons ── */
+    button {
+      padding: 8px 20px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+    button.primary, button:not(.secondary):not(.danger):not(.ghost):not(.small-danger) {
+      background: var(--primary);
+      color: #fff;
+    }
+    button.primary:hover, button:not(.secondary):not(.danger):not(.ghost):not(.small-danger):hover {
+      background: var(--primary-hover);
+    }
+    button.secondary {
+      background: #fff;
+      color: var(--gray-700);
+      border: 1px solid var(--gray-300);
+    }
+    button.secondary:hover {
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    button.danger {
+      background: var(--danger);
+      color: #fff;
+    }
+    button.danger:hover { background: var(--danger-hover); }
+    button.ghost {
+      background: transparent;
+      color: var(--primary);
+      padding: 4px 8px;
+    }
+    button.ghost:hover { background: var(--primary-bg); }
+    button.small-danger {
+      background: transparent;
+      color: var(--danger);
+      padding: 4px 10px;
+      font-size: 13px;
+      border: 1px solid var(--danger);
+      border-radius: var(--radius-sm);
+    }
+    button.small-danger:hover { background: var(--danger-bg); }
+
+    /* ── Tables ── */
+    .table-wrapper { overflow-x: auto; }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 14px;
+    }
+    thead th {
+      background: var(--gray-50);
+      color: var(--gray-600);
+      font-weight: 600;
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 2px solid var(--gray-200);
+      white-space: nowrap;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--gray-200);
+      color: var(--gray-700);
+      vertical-align: top;
+    }
+    tbody tr:hover { background: var(--primary-bg); }
+    tbody tr:nth-child(even) { background: var(--gray-50); }
+    tbody tr:nth-child(even):hover { background: var(--primary-bg); }
+
+    /* ── Tags / Badges ── */
+    .tag {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 20px;
+    }
+    .tag.blue { background: var(--primary-bg); color: var(--primary-dark); }
+    .tag.green { background: var(--success-bg); color: #389e0d; }
+    .tag.orange { background: var(--warning-bg); color: #d48806; }
+    .tag.red { background: var(--danger-bg); color: #cf1322; }
+    .tag.gray { background: var(--gray-100); color: var(--gray-600); }
+
+    /* ── Status Box ── */
+    .status {
+      white-space: pre-wrap;
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      margin-top: 12px;
+      font-size: 13px;
+      font-family: "SF Mono", "Consolas", "Menlo", monospace;
+      color: var(--gray-600);
+      max-height: 180px;
+      overflow-y: auto;
+      line-height: 1.5;
+    }
+
+    /* ── Preview Image ── */
+    .preview {
+      max-width: 140px;
+      max-height: 140px;
+      border: 2px dashed var(--gray-300);
+      border-radius: var(--radius-md);
+      display: block;
+      background: var(--gray-50);
+      margin-top: 8px;
+      object-fit: cover;
+    }
+
+    /* ── Section-specific spacing ── */
+    .section-body .muted {
+      font-size: 13px;
+      color: var(--gray-500);
+      margin-bottom: 12px;
+    }
+
+    .actions-cell {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* ── Utility ── */
+    .mb-8 { margin-bottom: 8px; }
+    .mb-12 { margin-bottom: 12px; }
+    .mt-8 { margin-top: 8px; }
+    .mt-12 { margin-top: 12px; }
+    .text-hint { font-size: 12px; color: var(--gray-500); }
+
+    /* ── Responsive tweaks ── */
+    @media (max-width: 768px) {
+      .header { padding: 0 16px; }
+      .page-container { padding: 16px; }
+      .form-row { flex-direction: column; align-items: stretch; }
+      .wide { min-width: unset; width: 100%; }
+      input, select, textarea { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ═══ Header ═══ -->
+  <div class="header">
+    <div class="header-brand">
+      <div class="header-brand-icon">&#128273;</div>
+      <span>智能钥匙柜 · 云端控制台</span>
+    </div>
+    <nav class="header-nav">
+      <a href="/student">学生端</a>
+      <a href="/teacher">教师端</a>
+      <a href="/admin" class="active">管理端</a>
+    </nav>
+  </div>
+
+  <div class="page-container">
+
+    <!-- ═══ Description ═══ -->
+    <div class="page-description">
+      管理员控制台：管理用户注册、设备创建、预约审批、远程开锁、提醒记录及禁止预约时段。学生先注册学号、电话、邮箱和证件照/人像照片；后续预约直接复用已存人像，不再在预约时重复上传。
+    </div>
+
+    <!-- ═══ Student Registration & Profile (Grid) ═══ -->
+    <div class="grid">
+      <section>
+        <div class="section-header">
+          <div class="section-icon blue">&#128100;</div>
+          <h2>学生自助注册</h2>
+        </div>
+        <div class="section-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label>学号</label>
+              <input id="studentNo" class="wide" placeholder="学号" />
+            </div>
+            <div class="form-group">
+              <label>姓名</label>
+              <input id="studentName" class="wide" placeholder="姓名" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>邮箱</label>
+              <input id="studentEmail" class="wide" placeholder="邮箱" />
+            </div>
+            <div class="form-group">
+              <label>手机号</label>
+              <input id="studentPhone" class="wide" placeholder="手机号" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>学院/专业</label>
+              <input id="studentDept" class="wide" placeholder="学院/专业" />
+            </div>
+            <div class="form-group">
+              <label>Password</label>
+              <input id="studentPassword" class="wide" type="password" placeholder="At least 6 characters" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>证件照/人像</label>
+              <input id="studentFaceFile" type="file" accept="image/*" />
+            </div>
+            <span class="tag blue">注册时上传证件照/人像</span>
+            <button onclick="registerStudent()">提交注册</button>
+          </div>
+          <img id="studentFacePreview" class="preview" alt="未选择图片" />
+          <div id="studentRegisterStatus" class="status"></div>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-header">
+          <div class="section-icon green">&#128221;</div>
+          <h2>学生资料维护</h2>
+        </div>
+        <div class="section-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label>学号查询</label>
+              <input id="profileStudentNo" class="wide" placeholder="输入学号查询" />
+            </div>
+            <button onclick="loadStudentProfile()">加载资料</button>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>姓名</label>
+              <input id="profileStudentName" class="wide" placeholder="姓名" />
+            </div>
+            <div class="form-group">
+              <label>邮箱</label>
+              <input id="profileStudentEmail" class="wide" placeholder="邮箱" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>手机号</label>
+              <input id="profileStudentPhone" class="wide" placeholder="手机号" />
+            </div>
+            <div class="form-group">
+              <label>学院/专业</label>
+              <input id="profileStudentDept" class="wide" placeholder="学院/专业" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>更新人像（可选）</label>
+              <input id="profileStudentFaceFile" type="file" accept="image/*" />
+            </div>
+            <button onclick="updateStudentProfile()">保存修改</button>
+          </div>
+          <img id="profileStudentFacePreview" class="preview" alt="暂无图片" />
+          <div id="studentProfileStatus" class="status"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ═══ User Management ═══ -->
+    <section>
+      <div class="section-header">
+        <div class="section-icon blue">&#128101;</div>
+        <h2>用户管理（管理员）</h2>
+      </div>
+      <div class="section-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label>编号/工号</label>
+            <input id="userNo" placeholder="编号/工号" />
+          </div>
+          <div class="form-group">
+            <label>姓名</label>
+            <input id="userName" placeholder="姓名" />
+          </div>
+          <div class="form-group">
+            <label>角色</label>
+            <select id="userRole">
+              <option value="teacher">教师</option>
+              <option value="student">学生</option>
+              <option value="admin">管理员</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>邮箱</label>
+            <input id="userEmail" placeholder="邮箱" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>手机号</label>
+            <input id="userPhone" placeholder="手机号" />
+          </div>
+          <div class="form-group">
+            <label>部门/学院</label>
+            <input id="userDept" placeholder="部门/学院" />
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input id="userPassword" type="password" placeholder="Set password for new user" />
+          </div>
+          <div class="form-group">
+            <label>人像照片</label>
+            <input id="userFaceFile" type="file" accept="image/*" />
+          </div>
+          <button onclick="createUser()">保存用户</button>
+          <button class="secondary" onclick="loadUsers()">刷新用户</button>
+        </div>
+        <div class="table-wrapper mt-12">
+          <table id="usersTable"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ Create Device ═══ -->
+    <section>
+      <div class="section-header">
+        <div class="section-icon orange">&#128187;</div>
+        <h2>创建设备</h2>
+      </div>
+      <div class="section-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label>设备编码</label>
+            <input id="deviceCode" placeholder="设备编码，如 CABINET_DEMO_01" />
+          </div>
+          <div class="form-group">
+            <label>设备名称</label>
+            <input id="deviceName" placeholder="设备名称" />
+          </div>
+          <div class="form-group">
+            <label>房间</label>
+            <input id="deviceRoom" placeholder="房间" />
+          </div>
+          <div class="form-group">
+            <label>局域网 IP</label>
+            <input id="deviceIp" placeholder="局域网 IP（可选）" />
+          </div>
+          <button onclick="createCabinet()">创建设备</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ Reservation & Remote Unlock (Grid) ═══ -->
+    <div class="grid">
+      <section>
+        <div class="section-header">
+          <div class="section-icon green">&#128197;</div>
+          <h2>学生/教师预约</h2>
+        </div>
+        <div class="section-body">
+          <p class="muted">预约不再上传人像图片，系统直接复用注册资料中的人像。</p>
+          <div class="form-row">
+            <div class="form-group">
+              <label>学号/工号</label>
+              <input id="resUserNo" placeholder="学号/工号" />
+            </div>
+            <div class="form-group">
+              <label>设备编码</label>
+              <input id="resDeviceCode" placeholder="设备编码" />
+            </div>
+            <div class="form-group">
+              <label>柜门号</label>
+              <input id="resLockerNo" placeholder="柜门号" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>开始时间</label>
+              <input id="resStart" type="datetime-local" />
+            </div>
+            <div class="form-group">
+              <label>结束时间</label>
+              <input id="resEnd" type="datetime-local" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>用途</label>
+              <input id="resPurpose" class="wide" placeholder="用途" />
+            </div>
+            <button onclick="createReservation()">提交预约</button>
+          </div>
+          <div id="reservationStatus" class="status"></div>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-header">
+          <div class="section-icon red">&#128275;</div>
+          <h2>远程开锁</h2>
+        </div>
+        <div class="section-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label>学号/工号</label>
+              <input id="unlockUserNo" placeholder="学号/工号" />
+            </div>
+            <div class="form-group">
+              <label>设备编码</label>
+              <input id="unlockDeviceCode" placeholder="设备编码" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>柜门号</label>
+              <input id="unlockLockerNo" placeholder="柜门号" />
+            </div>
+            <button onclick="unlock()">发起开锁</button>
+          </div>
+          <div id="unlockStatus" class="status"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ═══ Reservation List ═══ -->
+    <section>
+      <div class="section-header">
+        <div class="section-icon blue">&#128203;</div>
+        <h2>预约列表</h2>
+      </div>
+      <div class="section-body">
+        <div class="form-row">
+          <button onclick="loadReservations()">刷新预约</button>
+        </div>
+        <div class="table-wrapper mt-12">
+          <table id="reservationsTable"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ Blackout Period Management ═══ -->
+    <section>
+      <div class="section-header">
+        <div class="section-icon red">&#128683;</div>
+        <h2>禁止预约时段管理</h2>
+      </div>
+      <div class="section-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label>设备编码</label>
+            <input id="blackoutDeviceCode" placeholder="设备编码，留空=全部设备" />
+          </div>
+          <div class="form-group">
+            <label>柜门号</label>
+            <input id="blackoutLockerNo" placeholder="柜门号，留空=全部柜门" />
+          </div>
+          <div class="form-group">
+            <label>开始时间</label>
+            <input id="blackoutStart" type="datetime-local" />
+          </div>
+          <div class="form-group">
+            <label>结束时间</label>
+            <input id="blackoutEnd" type="datetime-local" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>原因</label>
+            <input id="blackoutReason" class="wide" placeholder="禁止预约原因" />
+          </div>
+          <div class="form-group">
+            <label>操作人</label>
+            <input id="blackoutCreatedBy" placeholder="操作人" />
+          </div>
+          <button onclick="createBlackoutPeriod()">创建禁止时段</button>
+          <button class="secondary" onclick="loadBlackoutPeriods()">刷新</button>
+        </div>
+        <div class="table-wrapper mt-12">
+          <table id="blackoutPeriodsTable"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ Notification Logs ═══ -->
+    <section>
+      <div class="section-header">
+        <div class="section-icon orange">&#128276;</div>
+        <h2>提醒发送记录</h2>
+      </div>
+      <div class="section-body">
+        <div class="form-row">
+          <button onclick="loadNotifications()">刷新提醒</button>
+        </div>
+        <div class="table-wrapper mt-12">
+          <table id="notificationsTable"></table>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- / page-container -->
+
+<script>
+async function api(url, options={}){
+  const response = await fetch(url,{headers:{'Content-Type':'application/json'},...options});
+  const data = await response.json();
+  if(!response.ok){throw new Error(data.detail || JSON.stringify(data))}
+  return data;
+}
+
+function setStatus(id, value){document.getElementById(id).textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2)}
+function toImageSrc(value){if(!value)return ''; return value.startsWith('data:') ? value : `data:image/*;base64,${value}`}
+function toIso(local){if(!local)return null;return new Date(local).toISOString()}
+
+function readFileAsDataUrl(fileInput){
+  return new Promise((resolve,reject)=>{
+    const file = fileInput.files && fileInput.files[0];
+    if(!file){resolve('');return;}
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function syncPreview(fileInputId, imgId){
+  const base64 = await readFileAsDataUrl(document.getElementById(fileInputId));
+  document.getElementById(imgId).src = base64 || '';
+  return base64;
+}
+
+studentFaceFile.addEventListener('change',()=>syncPreview('studentFaceFile','studentFacePreview'));
+profileStudentFaceFile.addEventListener('change',()=>syncPreview('profileStudentFaceFile','profileStudentFacePreview'));
+
+async function registerStudent(){
+  try{
+    const faceImage = await readFileAsDataUrl(studentFaceFile);
+    const body={student_no:studentNo.value.trim(),student_name:studentName.value.trim(),email:studentEmail.value.trim(),phone:studentPhone.value.trim(),department:studentDept.value.trim(),face_image_base64:faceImage,password:studentPassword.value};
+    const result = await api('/api/students/register',{method:'POST',body:JSON.stringify(body)});
+    setStatus('studentRegisterStatus', result);
+    loadUsers();
+  }catch(error){setStatus('studentRegisterStatus', error.message)}
+}
+
+async function loadStudentProfile(){
+  try{
+    const result = await api(`/api/students/${encodeURIComponent(profileStudentNo.value.trim())}`);
+    const item = result.item;
+    profileStudentName.value = item.user_name || '';
+    profileStudentEmail.value = item.email || '';
+    profileStudentPhone.value = item.phone || '';
+    profileStudentDept.value = item.department || '';
+    profileStudentFacePreview.src = toImageSrc(item.face_image_base64 || '');
+    setStatus('studentProfileStatus', result);
+  }catch(error){setStatus('studentProfileStatus', error.message)}
+}
+
+async function updateStudentProfile(){
+  try{
+    let faceImage = '';
+    if(profileStudentFaceFile.files && profileStudentFaceFile.files[0]){
+      faceImage = await readFileAsDataUrl(profileStudentFaceFile);
+    }
+    const body={student_name:profileStudentName.value.trim(),email:profileStudentEmail.value.trim(),phone:profileStudentPhone.value.trim(),department:profileStudentDept.value.trim()};
+    if(faceImage){body.face_image_base64 = faceImage}
+    const result = await api(`/api/students/${encodeURIComponent(profileStudentNo.value.trim())}`,{method:'PUT',body:JSON.stringify(body)});
+    profileStudentFacePreview.src = toImageSrc(result.item.face_image_base64 || '');
+    setStatus('studentProfileStatus', result);
+    loadUsers();
+  }catch(error){setStatus('studentProfileStatus', error.message)}
+}
+
+async function createUser(){
+  try{
+    const faceImage = await readFileAsDataUrl(userFaceFile);
+    const body={user_no:userNo.value.trim(),user_name:userName.value.trim(),role:userRole.value,email:userEmail.value.trim(),phone:userPhone.value.trim(),department:userDept.value.trim(),face_image_base64:faceImage,password:userPassword.value};
+    const result = await api('/api/users',{method:'POST',body:JSON.stringify(body)});
+    alert(JSON.stringify(result,null,2));
+    loadUsers();
+  }catch(error){alert(error.message)}
+}
+
+async function loadUsers(){
+  const data=await api('/api/users');
+  const rows=['<thead><tr><th>编号</th><th>姓名</th><th>角色</th><th>邮箱</th><th>电话</th><th>学院/部门</th><th>已存人像</th></tr></thead><tbody>'];
+  for(const item of data.items){rows.push(`<tr><td>${item.user_no}</td><td>${item.user_name}</td><td><span class="tag ${item.role==='admin'?'red':item.role==='teacher'?'orange':'blue'}">${item.role}</span></td><td>${item.email || ''}</td><td>${item.phone || ''}</td><td>${item.department || ''}</td><td>${item.face_image_base64 ? '<span class="tag green">是</span>' : '<span class="tag gray">否</span>'}</td></tr>`)}
+  rows.push('</tbody>');
+  usersTable.innerHTML=rows.join('');
+}
+
+async function createCabinet(){
+  try{
+    const body={device_code:deviceCode.value,device_name:deviceName.value,room_no:deviceRoom.value,local_ip:deviceIp.value,locker_count:12};
+    alert(JSON.stringify(await api('/api/cabinets',{method:'POST',body:JSON.stringify(body)}),null,2));
+  }catch(error){alert(error.message)}
+}
+
+async function createReservation(){
+  try{
+    const body={borrower_no:resUserNo.value.trim(),device_code:resDeviceCode.value.trim(),locker_no:resLockerNo.value.trim(),start_time:toIso(resStart.value),end_time:toIso(resEnd.value),purpose:resPurpose.value.trim()};
+    const result = await api('/api/reservations',{method:'POST',body:JSON.stringify(body)});
+    setStatus('reservationStatus', result);
+    loadReservations();
+  }catch(error){setStatus('reservationStatus', error.message)}
+}
+
+async function approve(id){
+  alert(JSON.stringify(await api(`/api/reservations/${id}/approve`,{method:'POST'}),null,2));
+  loadReservations();
+}
+async function cancelRes(id){
+  alert(JSON.stringify(await api(`/api/reservations/${id}/cancel`,{method:'POST'}),null,2));
+  loadReservations();
+}
+async function loadReservations(){
+  const data=await api('/api/reservations');
+  const rows=['<thead><tr><th>ID</th><th>借用人</th><th>角色</th><th>设备</th><th>柜门</th><th>开始</th><th>结束</th><th>状态</th><th>操作</th></tr></thead><tbody>'];
+  for(const item of data.items){
+    let statusClass='blue';
+    const s=item.reservation_status;
+    if(s==='APPROVED'||s==='ACTIVE')statusClass='green';
+    else if(s==='PENDING')statusClass='orange';
+    else if(s==='CANCELLED'||s==='REJECTED'||s==='EXPIRED')statusClass='red';
+    rows.push(`<tr><td>${item.reservation_id}</td><td>${item.borrower_no}</td><td><span class="tag ${item.borrower_role==='teacher'?'orange':'blue'}">${item.borrower_role}</span></td><td>${item.device_code}</td><td>${item.locker_no}</td><td>${item.start_time}</td><td>${item.end_time}</td><td><span class="tag ${statusClass}">${item.reservation_status}</span></td><td class="actions-cell"><button class="ghost" onclick="approve('${item.reservation_id}')">审批</button><button class="small-danger" onclick="cancelRes('${item.reservation_id}')">取消</button></td></tr>`);
+  }
+  rows.push('</tbody>');
+  reservationsTable.innerHTML=rows.join('');
+}
+
+async function unlock(){
+  try{
+    const body={borrower_no:unlockUserNo.value.trim(),device_code:unlockDeviceCode.value.trim(),locker_no:unlockLockerNo.value.trim()};
+    const res=await api('/api/unlock',{method:'POST',body:JSON.stringify(body)});
+    setStatus('unlockStatus', res);
+  }catch(error){setStatus('unlockStatus', error.message)}
+}
+
+async function loadNotifications(){
+  const data=await api('/api/notifications/logs');
+  const rows=['<thead><tr><th>用户</th><th>渠道</th><th>状态</th><th>时间</th><th>原因</th></tr></thead><tbody>'];
+  for(const item of data.items){
+    let statusClass='blue';
+    if(item.send_status==='SUCCESS'||item.send_status==='SENT')statusClass='green';
+    else if(item.send_status==='FAILED')statusClass='red';
+    else if(item.send_status==='PENDING')statusClass='orange';
+    rows.push(`<tr><td>${item.teacher_no || ''}</td><td>${item.channel_type}</td><td><span class="tag ${statusClass}">${item.send_status}</span></td><td>${item.created_at}</td><td>${item.failure_reason || ''}</td></tr>`);
+  }
+  rows.push('</tbody>');
+  notificationsTable.innerHTML=rows.join('');
+}
+
+/* ── Blackout Period Management ── */
+async function createBlackoutPeriod(){
+  try{
+    const body = {
+      device_code: blackoutDeviceCode.value.trim() || null,
+      locker_no: blackoutLockerNo.value.trim() || null,
+      start_time: toIso(blackoutStart.value),
+      end_time: toIso(blackoutEnd.value),
+      reason: blackoutReason.value.trim(),
+      created_by: blackoutCreatedBy.value.trim()
+    };
+    const result = await api('/api/blackout-periods',{method:'POST',body:JSON.stringify(body)});
+    alert(JSON.stringify(result,null,2));
+    loadBlackoutPeriods();
+  }catch(error){alert(error.message)}
+}
+
+async function loadBlackoutPeriods(){
+  try{
+    const data = await api('/api/blackout-periods');
+    const items = data.items || data;
+    const rows=['<thead><tr><th>ID</th><th>设备编码</th><th>柜门号</th><th>开始时间</th><th>结束时间</th><th>原因</th><th>创建人</th><th>创建时间</th><th>操作</th></tr></thead><tbody>'];
+    for(const item of items){
+      rows.push(`<tr><td>${item.id}</td><td>${item.device_code || '<span class="tag gray">全部</span>'}</td><td>${item.locker_no || '<span class="tag gray">全部</span>'}</td><td>${item.start_time}</td><td>${item.end_time}</td><td>${item.reason || ''}</td><td>${item.created_by || ''}</td><td>${item.created_at || ''}</td><td><button class="small-danger" onclick="deleteBlackoutPeriod('${item.id}')">删除</button></td></tr>`);
+    }
+    rows.push('</tbody>');
+    blackoutPeriodsTable.innerHTML=rows.join('');
+  }catch(error){
+    blackoutPeriodsTable.innerHTML='<tbody><tr><td colspan="9" style="text-align:center;color:var(--gray-500);padding:20px;">暂无数据或加载失败</td></tr></tbody>';
+  }
+}
+
+async function deleteBlackoutPeriod(id){
+  if(!confirm('确定删除此禁止预约时段？'))return;
+  try{
+    const result = await api(`/api/blackout-periods/${id}`,{method:'DELETE'});
+    alert(JSON.stringify(result,null,2));
+    loadBlackoutPeriods();
+  }catch(error){alert(error.message)}
+}
+
+loadUsers();
+loadReservations();
+loadNotifications();
+loadBlackoutPeriods();
+</script>
+</body>
+</html>

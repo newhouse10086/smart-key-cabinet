@@ -1,0 +1,48 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>本地网关控制台</title>
+  <style>
+    body{font-family:Arial,Helvetica,sans-serif;margin:24px}section{border:1px solid #ddd;padding:16px;margin-bottom:16px;border-radius:8px}
+    input,button{margin:4px;padding:6px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px}
+  </style>
+</head>
+<body>
+  <h1>本地 API 网关</h1>
+  <section>
+    <h2>网关配置</h2>
+    <input id="cloudBaseUrl" placeholder="云端地址，如 http://127.0.0.1:8000" />
+    <input id="agentCode" placeholder="Agent 编码" value="AGENT_001" />
+    <button onclick="saveConfig()">保存配置</button>
+    <button onclick="registerNow()">立即注册</button>
+    <button onclick="pullNow()">立即拉取任务</button>
+  </section>
+  <section>
+    <h2>手工登记设备</h2>
+    <input id="deviceCode" placeholder="设备编码" value="CABINET_DEMO_01" />
+    <input id="deviceIp" placeholder="设备IP" value="http://127.0.0.1:8091" />
+    <button onclick="saveDevice()">保存设备</button>
+  </section>
+  <section>
+    <h2>设备列表</h2>
+    <button onclick="loadDevices()">刷新</button>
+    <table id="devicesTable"></table>
+  </section>
+  <section>
+    <h2>任务执行日志</h2>
+    <button onclick="loadTasks()">刷新</button>
+    <table id="tasksTable"></table>
+  </section>
+<script>
+async function api(url, options={}){const r=await fetch(url,{headers:{'Content-Type':'application/json'},...options});return r.json()}
+async function saveConfig(){const body={cloud_base_url:cloudBaseUrl.value,agent_code:agentCode.value}; alert(JSON.stringify(await api('/api/local/config',{method:'POST',body:JSON.stringify(body)}),null,2));}
+async function registerNow(){alert(JSON.stringify(await api('/api/local/register-now',{method:'POST'}),null,2));}
+async function pullNow(){alert(JSON.stringify(await api('/api/local/pull-now',{method:'POST'}),null,2));loadTasks();}
+async function saveDevice(){const body={device_code:deviceCode.value,local_ip:deviceIp.value}; alert(JSON.stringify(await api('/api/local/devices',{method:'POST',body:JSON.stringify(body)}),null,2));loadDevices();}
+async function loadDevices(){const data=await api('/api/local/devices'); devicesTable.innerHTML=['<tr><th>设备</th><th>地址</th><th>状态</th><th>最后心跳</th></tr>',...data.items.map(x=>`<tr><td>${x.device_code}</td><td>${x.local_ip}</td><td>${x.status||''}</td><td>${x.last_heartbeat_at||''}</td></tr>`)].join('')}
+async function loadTasks(){const data=await api('/api/local/task-logs'); tasksTable.innerHTML=['<tr><th>任务</th><th>类型</th><th>设备</th><th>状态</th><th>错误</th></tr>',...data.items.map(x=>`<tr><td>${x.task_id}</td><td>${x.task_type}</td><td>${x.device_code||''}</td><td>${x.exec_status}</td><td>${x.error_message||''}</td></tr>`)].join('')}
+loadDevices(); loadTasks();
+</script>
+</body>
+</html>

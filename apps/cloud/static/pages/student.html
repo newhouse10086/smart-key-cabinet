@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>学生端</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+      background: #f0f2f5;
+      color: #1d2129;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ===== Header / Navbar ===== */
+    .navbar {
+      background: linear-gradient(135deg, #1677ff 0%, #0958d9 100%);
+      color: #fff;
+      padding: 0 32px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .navbar-brand {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .navbar-brand .icon {
+      width: 28px;
+      height: 28px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .navbar-links {
+      display: flex;
+      gap: 6px;
+    }
+
+    .navbar-links a {
+      color: rgba(255, 255, 255, 0.85);
+      text-decoration: none;
+      font-size: 13px;
+      padding: 6px 14px;
+      border-radius: 6px;
+      transition: all 0.2s;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .navbar-links a:hover {
+      background: rgba(255, 255, 255, 0.25);
+      color: #fff;
+    }
+
+    .navbar-links a.active {
+      background: rgba(255, 255, 255, 0.25);
+      color: #fff;
+      font-weight: 500;
+    }
+
+    /* ===== Main Container ===== */
+    .main-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 24px 48px;
+    }
+
+    .page-desc {
+      color: #86909c;
+      font-size: 13px;
+      margin-bottom: 24px;
+      padding: 12px 16px;
+      background: #fff;
+      border-radius: 8px;
+      border-left: 3px solid #1677ff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    /* ===== Cards ===== */
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+      padding: 24px;
+      margin-bottom: 20px;
+      transition: box-shadow 0.2s;
+    }
+
+    .card:hover {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08), 0 2px 4px rgba(0, 0, 0, 0.04);
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1d2129;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #f0f0f0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title::before {
+      content: '';
+      display: inline-block;
+      width: 4px;
+      height: 16px;
+      background: linear-gradient(180deg, #1677ff, #4096ff);
+      border-radius: 2px;
+    }
+
+    /* ===== Grid Layouts ===== */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 960px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .navbar { padding: 0 16px; }
+      .main-container { padding: 16px 16px 32px; }
+    }
+
+    /* ===== Form Elements ===== */
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: #4e5969;
+      margin-bottom: 6px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+
+    .form-row .form-group {
+      flex: 1;
+      min-width: 140px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #d9d9d9;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #1d2129;
+      background: #fff;
+      transition: all 0.2s;
+      outline: none;
+      font-family: inherit;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: #1677ff;
+      box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.15);
+    }
+
+    input::placeholder {
+      color: #c0c4cc;
+    }
+
+    input[type="file"] {
+      padding: 6px 8px;
+      font-size: 13px;
+      cursor: pointer;
+      background: #fafafa;
+    }
+
+    input[type="file"]::-webkit-file-upload-button {
+      padding: 4px 12px;
+      border: 1px solid #d9d9d9;
+      border-radius: 6px;
+      background: #fff;
+      color: #4e5969;
+      cursor: pointer;
+      font-size: 13px;
+      margin-right: 8px;
+      transition: all 0.2s;
+    }
+
+    input[type="file"]::-webkit-file-upload-button:hover {
+      border-color: #1677ff;
+      color: #1677ff;
+    }
+
+    input[type="datetime-local"] {
+      font-family: inherit;
+    }
+
+    /* ===== Buttons ===== */
+    button, .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 20px;
+      font-size: 14px;
+      font-weight: 500;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    .btn-primary, button:not(.btn-secondary):not(.btn-outline):not(.btn-danger):not(.secondary) {
+      background: linear-gradient(135deg, #1677ff 0%, #4096ff 100%);
+      color: #fff;
+      box-shadow: 0 2px 4px rgba(22, 119, 255, 0.3);
+    }
+
+    .btn-primary:hover, button:not(.btn-secondary):not(.btn-outline):not(.btn-danger):not(.secondary):hover {
+      background: linear-gradient(135deg, #0958d9 0%, #1677ff 100%);
+      box-shadow: 0 4px 8px rgba(22, 119, 255, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active, button:not(.btn-secondary):not(.btn-outline):not(.btn-danger):not(.secondary):active {
+      transform: translateY(0);
+      box-shadow: 0 1px 2px rgba(22, 119, 255, 0.3);
+    }
+
+    button.secondary, .btn-secondary {
+      background: #f2f3f5;
+      color: #4e5969;
+      box-shadow: none;
+      border: 1px solid #e5e6eb;
+    }
+
+    button.secondary:hover, .btn-secondary:hover {
+      background: #e8e9ec;
+      color: #1d2129;
+      transform: translateY(-1px);
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: #1677ff;
+      border: 1px solid #1677ff;
+      box-shadow: none;
+    }
+
+    .btn-outline:hover {
+      background: #e6f4ff;
+    }
+
+    .btn-danger {
+      background: #fff;
+      color: #f5222d;
+      border: 1px solid #ffa39e;
+      box-shadow: none;
+    }
+
+    .btn-danger:hover {
+      background: #fff1f0;
+      border-color: #f5222d;
+    }
+
+    /* ===== Status Box ===== */
+    .status {
+      white-space: pre-wrap;
+      word-break: break-all;
+      background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-top: 12px;
+      font-size: 13px;
+      color: #4e5969;
+      min-height: 20px;
+      font-family: "SF Mono", "Cascadia Code", "Fira Code", "Consolas", monospace;
+      line-height: 1.5;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .status:empty {
+      display: none;
+    }
+
+    /* ===== Image Preview ===== */
+    .preview {
+      max-width: 160px;
+      max-height: 160px;
+      border: 2px solid #f0f0f0;
+      border-radius: 10px;
+      background: #fafafa;
+      display: block;
+      margin-top: 12px;
+      object-fit: cover;
+    }
+
+    .preview[src=""], .preview:not([src]) {
+      display: none;
+    }
+
+    /* ===== Badge ===== */
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #e6f4ff;
+      color: #1677ff;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    /* ===== Tables ===== */
+    table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: 100%;
+      margin-top: 12px;
+      font-size: 13px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #e5e7eb;
+    }
+
+    th {
+      background: linear-gradient(180deg, #f8f9fa 0%, #f1f3f5 100%);
+      font-weight: 600;
+      color: #4e5969;
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 13px;
+      border-bottom: 1px solid #e5e7eb;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px 14px;
+      text-align: left;
+      vertical-align: top;
+      color: #4e5969;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    tr:nth-child(even) td {
+      background: #fafbfc;
+    }
+
+    tr:hover td {
+      background: #e6f4ff;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    table:empty {
+      display: none;
+    }
+
+    /* ===== Hidden class ===== */
+    .hidden {
+      display: none;
+    }
+
+    /* ===== Section title for logged-in area ===== */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    /* ===== Current user info bar ===== */
+    .user-info-bar {
+      background: linear-gradient(135deg, #e6f4ff 0%, #bae0ff 100%);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      border: 1px solid #91caff;
+    }
+
+    .user-info-bar .card-title {
+      border-bottom: 1px solid rgba(22, 119, 255, 0.15);
+      color: #0958d9;
+    }
+
+    .user-info-bar .card-title::before {
+      background: linear-gradient(180deg, #0958d9, #1677ff);
+    }
+
+    .user-info-bar .status {
+      background: rgba(255, 255, 255, 0.7);
+      border-color: rgba(22, 119, 255, 0.15);
+      color: #0958d9;
+    }
+
+    /* ===== Hint text ===== */
+    .hint {
+      color: #86909c;
+      font-size: 13px;
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+
+    /* ===== File upload area ===== */
+    .upload-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    /* ===== Action bar ===== */
+    .action-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    /* ===== Full-width card ===== */
+    .full-width {
+      grid-column: 1 / -1;
+    }
+
+    /* ===== Scrollbar styling ===== */
+    .status::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .status::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .status::-webkit-scrollbar-thumb {
+      background: #d9d9d9;
+      border-radius: 3px;
+    }
+
+    .status::-webkit-scrollbar-thumb:hover {
+      background: #bfbfbf;
+    }
+
+    /* ===== Table responsive ===== */
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 12px;
+      border-radius: 8px;
+    }
+
+    .table-wrap table {
+      margin-top: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <span class="icon">&#128273;</span>
+      <span>智能钥匙柜 - 学生端</span>
+    </div>
+    <div class="navbar-links">
+      <a href="/admin">管理端</a>
+      <a href="/teacher">教师端</a>
+      <a href="/student" class="active">学生端</a>
+    </div>
+  </nav>
+
+  <div class="main-container">
+
+    <p class="page-desc">支持学生注册、登录、维护个人资料、预约钥匙、查看本人预约、远程开锁。预约直接复用已存人像资料。</p>
+
+    <!-- Registration & Login -->
+    <div class="grid-2">
+
+      <!-- Register Card -->
+      <div class="card">
+        <h2 class="card-title">学生注册</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label>学号</label>
+            <input id="registerStudentNo" placeholder="请输入学号" />
+          </div>
+          <div class="form-group">
+            <label>姓名</label>
+            <input id="registerStudentName" placeholder="请输入姓名" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>邮箱</label>
+            <input id="registerStudentEmail" placeholder="请输入邮箱" />
+          </div>
+          <div class="form-group">
+            <label>手机号</label>
+            <input id="registerStudentPhone" placeholder="请输入手机号" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>学院/专业</label>
+          <input id="registerStudentDept" placeholder="请输入学院/专业" />
+        </div>
+        <div class="form-group">
+          <label>登录密码</label>
+          <input id="registerStudentPassword" type="password" placeholder="请设置登录密码，至少 6 位" />
+        </div>
+        <div class="form-group">
+          <label>人像照片</label>
+          <div class="upload-row">
+            <input id="registerStudentFace" type="file" accept="image/*" />
+            <span class="badge">请上传证件照/人像</span>
+          </div>
+        </div>
+        <img id="registerPreview" class="preview" alt="" />
+        <div class="action-bar">
+          <button onclick="registerStudent()">提交注册</button>
+        </div>
+        <div id="registerStatus" class="status"></div>
+      </div>
+
+      <!-- Login Card -->
+      <div class="card">
+        <h2 class="card-title">学生登录</h2>
+        <div class="form-group">
+          <label>账号</label>
+          <input id="loginStudentNo" placeholder="请输入学号 / 邮箱 / 手机号" />
+        </div>
+        <div class="form-group">
+          <label>密码</label>
+          <input id="loginPassword" type="password" placeholder="请输入登录密码" />
+        </div>
+        <div class="action-bar">
+          <button onclick="loginStudent()">登录</button>
+          <button class="secondary" onclick="logoutStudent()">退出登录</button>
+        </div>
+        <div id="loginStatus" class="status"></div>
+        <div class="form-row" style="margin-top:12px">
+          <div class="form-group">
+            <label>忘记密码-账号</label>
+            <input id="resetIdentifier" placeholder="请输入学号 / 邮箱 / 手机号" />
+          </div>
+          <div class="form-group">
+            <label>预留手机号</label>
+            <input id="resetPhone" placeholder="请输入注册手机号" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>短信验证码</label>
+            <input id="resetCode" placeholder="请输入短信验证码" />
+          </div>
+          <div class="form-group">
+            <label>新密码</label>
+            <input id="resetNewPassword" type="password" placeholder="请输入新密码，至少 6 位" />
+          </div>
+        </div>
+        <div class="action-bar">
+          <button class="secondary" onclick="sendResetCode()">发送验证码</button>
+          <button onclick="resetPassword()">重置密码</button>
+        </div>
+        <div id="resetStatus" class="status"></div>
+      </div>
+
+    </div>
+
+    <!-- Logged-in Student Area -->
+    <div id="studentApp" class="hidden">
+
+      <!-- Current User Info -->
+      <div class="user-info-bar">
+        <h2 class="card-title">当前登录学生</h2>
+        <div id="currentStudentInfo" class="status"></div>
+      </div>
+
+      <!-- Profile & Reservation -->
+      <div class="grid-2">
+
+        <!-- Profile Card -->
+        <div class="card">
+          <h2 class="card-title">资料维护</h2>
+          <div class="form-row">
+            <div class="form-group">
+              <label>姓名</label>
+              <input id="profileName" placeholder="请输入姓名" />
+            </div>
+            <div class="form-group">
+              <label>邮箱</label>
+              <input id="profileEmail" placeholder="请输入邮箱" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>手机号</label>
+              <input id="profilePhone" placeholder="请输入手机号" />
+            </div>
+            <div class="form-group">
+              <label>学院/专业</label>
+              <input id="profileDept" placeholder="请输入学院/专业" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>更新人像照片</label>
+            <input id="profileFaceFile" type="file" accept="image/*" />
+          </div>
+          <img id="profilePreview" class="preview" alt="" />
+          <div class="action-bar">
+            <button onclick="saveProfile()">保存资料</button>
+          </div>
+          <div id="profileStatus" class="status"></div>
+        </div>
+
+        <!-- Reservation Card -->
+        <div class="card">
+          <h2 class="card-title">发起预约</h2>
+          <p class="hint">同一时段同一柜门可以被多名学生预约；系统只校验你本人在当前时间是否有有效预约来决定能否开锁。</p>
+          <div class="form-row">
+            <div class="form-group">
+              <label>设备编码</label>
+              <input id="reservationDeviceCode" placeholder="请输入设备编码" />
+            </div>
+            <div class="form-group">
+              <label>柜门号</label>
+              <input id="reservationLockerNo" placeholder="如 01" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>开始时间</label>
+              <input id="reservationStart" type="datetime-local" />
+            </div>
+            <div class="form-group">
+              <label>结束时间</label>
+              <input id="reservationEnd" type="datetime-local" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>用途</label>
+            <input id="reservationPurpose" placeholder="请输入用途说明" />
+          </div>
+          <div class="action-bar">
+            <button onclick="createReservation()">提交预约</button>
+          </div>
+          <div id="reservationStatus" class="status"></div>
+        </div>
+
+      </div>
+
+      <!-- Unlock & Requests & Devices -->
+      <div class="grid-3">
+
+        <!-- Remote Unlock Card -->
+        <div class="card">
+          <h2 class="card-title">远程开锁</h2>
+          <div class="form-group">
+            <label>设备编码</label>
+            <input id="unlockDeviceCode" placeholder="请输入设备编码" />
+          </div>
+          <div class="form-group">
+            <label>柜门号</label>
+            <input id="unlockLockerNo" placeholder="请输入柜门号" />
+          </div>
+          <div class="action-bar">
+            <button onclick="remoteUnlock()">远程开锁</button>
+          </div>
+          <div id="unlockStatus" class="status"></div>
+        </div>
+
+        <!-- Unlock Requests Card -->
+        <div class="card">
+          <h2 class="card-title">我的开锁请求</h2>
+          <button class="btn-outline" onclick="loadUnlockRequests()">刷新请求</button>
+          <div class="table-wrap">
+            <table id="unlockTable"></table>
+          </div>
+        </div>
+
+        <!-- Cabinets Card -->
+        <div class="card">
+          <h2 class="card-title">设备列表</h2>
+          <button class="btn-outline" onclick="loadCabinets()">刷新设备</button>
+          <div class="table-wrap">
+            <table id="cabinetTable"></table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- My Reservations (full width) -->
+      <div class="card">
+        <h2 class="card-title">我的预约</h2>
+        <button class="btn-outline" onclick="loadMyReservations()">刷新我的预约</button>
+        <div class="table-wrap">
+          <table id="myReservationsTable"></table>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+<script>
+const STORAGE_KEY = 'student_session';
+
+async function api(url, options={}){
+  const response = await fetch(url,{headers:{'Content-Type':'application/json'},...options});
+  const data = await response.json();
+  if(!response.ok){throw new Error(data.detail || JSON.stringify(data))}
+  return data;
+}
+function setStatus(id, value){document.getElementById(id).textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2)}
+function toIso(local){if(!local)return null;return new Date(local).toISOString()}
+function toImageSrc(value){if(!value)return ''; return value.startsWith('data:') ? value : `data:image/*;base64,${value}`}
+function currentSession(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null')}catch(e){return null}}
+function saveSession(session){localStorage.setItem(STORAGE_KEY, JSON.stringify(session))}
+function clearSession(){localStorage.removeItem(STORAGE_KEY)}
+function ensureLoggedIn(){const session=currentSession(); if(!session || !session.student_no){throw new Error('请先登录学生账号')} return session}
+function readFileAsDataUrl(fileInput){return new Promise((resolve,reject)=>{const file=fileInput.files && fileInput.files[0]; if(!file){resolve('');return;} const reader=new FileReader(); reader.onload=()=>resolve(String(reader.result||'')); reader.onerror=reject; reader.readAsDataURL(file);})}
+
+registerStudentFace.addEventListener('change', async()=>{registerPreview.src = await readFileAsDataUrl(registerStudentFace)});
+profileFaceFile.addEventListener('change', async()=>{profilePreview.src = await readFileAsDataUrl(profileFaceFile)});
+
+function renderSession(){
+  const session=currentSession();
+  const app=document.getElementById('studentApp');
+  if(!session){
+    app.classList.add('hidden');
+    setStatus('loginStatus','未登录');
+    currentStudentInfo.textContent='';
+    return;
+  }
+  app.classList.remove('hidden');
+  currentStudentInfo.textContent = JSON.stringify(session.item || {}, null, 2);
+  loginStudentNo.value = session.student_no || '';
+  profileName.value = session.item?.user_name || '';
+  profileEmail.value = session.item?.email || '';
+  profilePhone.value = session.item?.phone || '';
+  profileDept.value = session.item?.department || '';
+  profilePreview.src = toImageSrc(session.item?.face_image_base64 || '');
+  setStatus('loginStatus', `已登录：${session.student_no}`);
+}
+
+async function registerStudent(){
+  try{
+    const faceImage = await readFileAsDataUrl(registerStudentFace);
+    const body={student_no:registerStudentNo.value.trim(),student_name:registerStudentName.value.trim(),email:registerStudentEmail.value.trim(),phone:registerStudentPhone.value.trim(),department:registerStudentDept.value.trim(),face_image_base64:faceImage,password:registerStudentPassword.value};
+    const result = await api('/api/students/register',{method:'POST',body:JSON.stringify(body)});
+    setStatus('registerStatus', result);
+  }catch(error){setStatus('registerStatus', error.message)}
+}
+
+async function loginStudent(){
+  try{
+    const body={identifier:loginStudentNo.value.trim(),password:loginPassword.value};
+    const result = await api('/api/auth/student-login',{method:'POST',body:JSON.stringify(body)});
+    saveSession({student_no:result.item.user_no,item:result.item});
+    renderSession();
+    await loadMyReservations();
+    await loadCabinets();
+  }catch(error){setStatus('loginStatus', error.message)}
+}
+
+async function sendResetCode(){
+  try{
+    const body={identifier:resetIdentifier.value.trim(),phone:resetPhone.value.trim()};
+    const result = await api('/api/auth/password-reset/send-code',{method:'POST',body:JSON.stringify(body)});
+    setStatus('resetStatus', result.message || result);
+  }catch(error){setStatus('resetStatus', error.message)}
+}
+
+async function resetPassword(){
+  try{
+    const body={identifier:resetIdentifier.value.trim(),phone:resetPhone.value.trim(),code:resetCode.value.trim(),new_password:resetNewPassword.value};
+    const result = await api('/api/auth/password-reset',{method:'POST',body:JSON.stringify(body)});
+    setStatus('resetStatus', result.message || result);
+  }catch(error){setStatus('resetStatus', error.message)}
+}
+
+function logoutStudent(){
+  clearSession();
+  renderSession();
+  myReservationsTable.innerHTML='';
+}
+
+async function refreshProfile(){
+  const session = ensureLoggedIn();
+  const result = await api(`/api/students/${encodeURIComponent(session.student_no)}`);
+  saveSession({student_no:session.student_no,item:result.item});
+  renderSession();
+  return result;
+}
+
+async function saveProfile(){
+  try{
+    const session = ensureLoggedIn();
+    const faceImage = await readFileAsDataUrl(profileFaceFile);
+    const body={student_name:profileName.value.trim(),email:profileEmail.value.trim(),phone:profilePhone.value.trim(),department:profileDept.value.trim()};
+    if(faceImage){body.face_image_base64 = faceImage}
+    const result = await api(`/api/students/${encodeURIComponent(session.student_no)}`,{method:'PUT',body:JSON.stringify(body)});
+    saveSession({student_no:session.student_no,item:result.item});
+    renderSession();
+    setStatus('profileStatus', result);
+  }catch(error){setStatus('profileStatus', error.message)}
+}
+
+async function createReservation(){
+  try{
+    const session = ensureLoggedIn();
+    const body={borrower_no:session.student_no,device_code:reservationDeviceCode.value.trim(),locker_no:reservationLockerNo.value.trim(),start_time:toIso(reservationStart.value),end_time:toIso(reservationEnd.value),purpose:reservationPurpose.value.trim()};
+    const result = await api('/api/reservations',{method:'POST',body:JSON.stringify(body)});
+    setStatus('reservationStatus', result);
+    await loadMyReservations();
+  }catch(error){setStatus('reservationStatus', error.message)}
+}
+
+async function remoteUnlock(){
+  try{
+    const session = ensureLoggedIn();
+    const body={borrower_no:session.student_no,device_code:unlockDeviceCode.value.trim(),locker_no:unlockLockerNo.value.trim()};
+    const result = await api('/api/unlock',{method:'POST',body:JSON.stringify(body)});
+    setStatus('unlockStatus', result);
+    await loadUnlockRequests();
+  }catch(error){setStatus('unlockStatus', error.message)}
+}
+
+async function cancelReservation(id){
+  try{
+    const session = ensureLoggedIn();
+    const result = await api(`/api/users/${encodeURIComponent(session.student_no)}/reservations/${encodeURIComponent(id)}/cancel`,{method:'POST'});
+    setStatus('reservationStatus', result);
+    await loadMyReservations();
+  }catch(error){setStatus('reservationStatus', error.message)}
+}
+
+async function loadMyReservations(){
+  try{
+    const session = ensureLoggedIn();
+    const data = await api(`/api/students/${encodeURIComponent(session.student_no)}/reservations`);
+    const rows=['<tr><th>ID</th><th>设备</th><th>柜门</th><th>开始</th><th>结束</th><th>状态</th><th>用途</th><th>操作</th></tr>'];
+    for(const item of data.items){rows.push(`<tr><td>${item.reservation_id}</td><td>${item.device_code}</td><td>${item.locker_no}</td><td>${item.start_time}</td><td>${item.end_time}</td><td>${item.reservation_status}</td><td>${item.purpose || ''}</td><td><button class="secondary" onclick="cancelReservation('${item.reservation_id}')">取消</button></td></tr>`)}
+    myReservationsTable.innerHTML = rows.join('');
+  }catch(error){setStatus('reservationStatus', error.message)}
+}
+
+async function loadUnlockRequests(){
+  try{
+    const session = ensureLoggedIn();
+    const data = await api(`/api/users/${encodeURIComponent(session.student_no)}/unlock-requests`);
+    const rows=['<tr><th>请求ID</th><th>设备</th><th>柜门</th><th>状态</th><th>创建时间</th></tr>'];
+    for(const item of data.items){rows.push(`<tr><td>${item.unlock_request_id}</td><td>${item.device_code}</td><td>${item.locker_no}</td><td>${item.request_status}</td><td>${item.created_at}</td></tr>`)}
+    unlockTable.innerHTML = rows.join('');
+  }catch(error){setStatus('unlockStatus', error.message)}
+}
+
+async function loadCabinets(){
+  try{
+    const data = await api('/api/cabinets');
+    const rows=['<tr><th>设备编码</th><th>设备名称</th><th>房间</th><th>局域网 IP</th></tr>'];
+    for(const item of data.items){rows.push(`<tr><td>${item.device_code}</td><td>${item.device_name}</td><td>${item.room_no || ''}</td><td>${item.local_ip || ''}</td></tr>`)}
+    cabinetTable.innerHTML = rows.join('');
+  }catch(error){cabinetTable.innerHTML = `<tr><td>${error.message}</td></tr>`}
+}
+
+renderSession();
+if(currentSession()){loadMyReservations(); loadCabinets(); loadUnlockRequests(); refreshProfile().catch(()=>{});}
+</script>
+</body>
+</html>

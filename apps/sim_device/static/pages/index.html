@@ -1,0 +1,42 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>设备模拟器</title>
+  <style>
+    body{font-family:Arial,Helvetica,sans-serif;margin:24px}section{border:1px solid #ddd;padding:16px;margin-bottom:16px;border-radius:8px}
+    input,button,select{margin:4px;padding:6px}
+  </style>
+</head>
+<body>
+  <h1>设备模拟器</h1>
+  <section>
+    <h2>回调配置</h2>
+    <input id="apiBaseUrl" placeholder="网关地址，如 http://127.0.0.1:8092" />
+    <button onclick="saveConfig()">保存配置</button>
+    <button onclick="uploadInfo()">立即上报设备信息</button>
+    <button onclick="heartbeatNow()">立即发心跳</button>
+  </section>
+  <section>
+    <h2>模拟刷脸/归还</h2>
+    <input id="userNo" placeholder="用户编号" />
+    <input id="lockNo" placeholder="柜门号" value="01" />
+    <select id="operatorType"><option value="0">取钥匙</option><option value="1">归还钥匙</option></select>
+    <button onclick="faceOpen()">模拟上报记录</button>
+  </section>
+  <section>
+    <h2>当前状态</h2>
+    <button onclick="loadState()">刷新</button>
+    <pre id="state"></pre>
+  </section>
+<script>
+async function api(url, options={}){const r=await fetch(url,{headers:{'Content-Type':'application/json'},...options});return r.json()}
+async function saveConfig(){alert(JSON.stringify(await api('/sim/config',{method:'POST',body:JSON.stringify({api_base_url:apiBaseUrl.value})}),null,2));}
+async function uploadInfo(){alert(JSON.stringify(await api('/sim/upload-device-info-now',{method:'POST'}),null,2));}
+async function heartbeatNow(){alert(JSON.stringify(await api('/sim/heartbeat-now',{method:'POST'}),null,2));}
+async function faceOpen(){const body={userNo:userNo.value,lockNo:lockNo.value,operatorType:Number(operatorType.value),openType:'0'}; alert(JSON.stringify(await api('/sim/face-open',{method:'POST',body:JSON.stringify(body)}),null,2));}
+async function loadState(){state.textContent=JSON.stringify(await api('/sim/state'),null,2)}
+loadState();
+</script>
+</body>
+</html>
