@@ -25,6 +25,8 @@ from shared.tasks import (
     STATUS_CLAIMED,
     STATUS_FAILED,
     STATUS_PENDING,
+    STATUS_RUNNING,
+    STATUS_SUCCESS,
     STATUS_SKIPPED,
     TASK_GRANT_USER,
     TASK_SEND_SID,
@@ -104,6 +106,11 @@ def check_sms_verify_code(phone_number: str, code: str) -> bool:
         return False
 
 
+def ensure_sms_code_valid(phone: str, code: str) -> None:
+    if not check_sms_verify_code(phone, code):
+        raise HTTPException(status_code=400, detail="verification code invalid or expired")
+
+
 class UserCreate(BaseModel):
     user_no: str
     user_name: str
@@ -123,6 +130,12 @@ class StudentRegisterPayload(BaseModel):
     department: str = ""
     face_image_base64: str
     password: str
+    sms_code: str
+
+
+class StudentRegisterSendCodePayload(BaseModel):
+    student_no: str = ""
+    phone: str
 
 
 class StudentProfileUpdatePayload(BaseModel):
@@ -749,11 +762,54 @@ def reconcile_reservation_device_tasks() -> None:
         elif grant_task["status"] == STATUS_FAILED and now_dt < end_dt:
             retry_execute_after = now_iso if now_dt >= start_dt else grant_execute_after
             create_task(TASK_GRANT_USER, item["device_code"], item["locker_no"], grant_payload, reservation_id=item["reservation_id"], priority='HIGH', execute_after=retry_execute_after)
-        revoke_task = latest_reservation_task(item["reservation_id"], TASK_REVOKE_USER)
-        if not revoke_task:
-            create_task(TASK_REVOKE_USER, item["device_code"], item["locker_no"], {"borrowerNo": item["borrower_no"]}, reservation_id=item["reservation_id"], priority='HIGH', execute_after=item["end_time"])
-        elif revoke_task["status"] == STATUS_FAILED and now_dt >= end_dt:
-            create_task(TASK_REVOKE_USER, item["device_code"], item["locker_no"], {"borrowerNo": item["borrower_no"]}, reservation_id=item["reservation_id"], priority='HIGH', execute_after=now_iso)
+        DB.execute(
+            "UPDATE device_tasks SET status = ?, updated_at = ? WHERE reservation_id = ? AND task_type = ? AND status = ?",
+            (STATUS_CANCELLED, now_iso, item["reservation_id"], TASK_REVOKE_USER, STATUS_PENDING),
+        )
+
+
+def ensure_immediate_revoke(reservation: dict) -> None:
+    now_iso = iso_now()
+    now_dt = parse_iso(now_iso) or now_local()
+    recent_success = DB.query_one(
+        "SELECT task_id FROM device_tasks WHERE reservation_id = ? AND task_type = ? AND status = ? ORDER BY id DESC LIMIT 1",
+        (reservation["reservation_id"], TASK_REVOKE_USER, STATUS_SUCCESS),
+    )
+    if recent_success:
+        return
+    pending_rows = DB.query_all(
+        "SELECT * FROM device_tasks WHERE reservation_id = ? AND task_type = ? AND status = ? ORDER BY id DESC",
+        (reservation["reservation_id"], TASK_REVOKE_USER, STATUS_PENDING),
+    )
+    active_rows = DB.query_all(
+        "SELECT * FROM device_tasks WHERE reservation_id = ? AND task_type = ? AND status IN (?, ?)",
+        (reservation["reservation_id"], TASK_REVOKE_USER, STATUS_CLAIMED, STATUS_RUNNING),
+    )
+    if active_rows:
+        return
+    if pending_rows:
+        survivor = pending_rows[0]
+        for row in pending_rows[1:]:
+            DB.execute(
+                "UPDATE device_tasks SET status = ?, updated_at = ? WHERE task_id = ?",
+                (STATUS_CANCELLED, now_iso, row["task_id"]),
+            )
+        execute_after_dt = parse_iso(survivor.get("execute_after", ""))
+        if not execute_after_dt or execute_after_dt > now_dt or survivor.get("priority") != "HIGH":
+            DB.execute(
+                "UPDATE device_tasks SET execute_after = ?, priority = ?, updated_at = ? WHERE task_id = ?",
+                (now_iso, "HIGH", now_iso, survivor["task_id"]),
+            )
+        return
+    create_task(
+        TASK_REVOKE_USER,
+        reservation["device_code"],
+        reservation["locker_no"],
+        {"borrowerNo": reservation["borrower_no"]},
+        reservation_id=reservation["reservation_id"],
+        priority="HIGH",
+        execute_after=now_iso,
+    )
 
 
 def overlaps(device_code: str, locker_no: str, start_time: str, end_time: str) -> bool:
@@ -837,16 +893,7 @@ def apply_record_to_reservation(record: dict) -> None:
             "UPDATE reservation_reminders SET send_status = ?, updated_at = ? WHERE reservation_id = ? AND send_status = ?",
             (STATUS_SKIPPED, iso_now(), reservation["reservation_id"], STATUS_PENDING),
         )
-        # Keep the scheduled revoke as a fallback until an immediate revoke succeeds.
-        create_task(
-            TASK_REVOKE_USER,
-            reservation["device_code"],
-            reservation["locker_no"],
-            {"borrowerNo": reservation["borrower_no"]},
-            reservation_id=reservation["reservation_id"],
-            priority="HIGH",
-            execute_after=iso_now(),
-        )
+        ensure_immediate_revoke(reservation)
 
 
 def create_reminder_for_reservation(reservation_id: str) -> None:
@@ -863,6 +910,66 @@ def create_reminder_for_reservation(reservation_id: str) -> None:
             "INSERT INTO reservation_reminders (reservation_id, teacher_no, device_code, locker_no, channel_type, trigger_at, send_status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (reservation_id, reservation["borrower_no"], reservation["device_code"], reservation["locker_no"], "EMAIL", trigger_at, STATUS_PENDING, iso_now(), iso_now()),
         )
+
+
+def process_due_email_reminders(*, send_email=send_email_message, now_iso: str | None = None) -> None:
+    now_iso = now_iso or iso_now()
+    settings = DB.query_one("SELECT * FROM notification_settings LIMIT 1") or {}
+    if not int(settings.get("email_enabled", 1)):
+        return
+    due_rows = DB.query_all(
+        "SELECT * FROM reservation_reminders WHERE channel_type = 'EMAIL' AND send_status = ? AND trigger_at <= ?",
+        (STATUS_PENDING, now_iso),
+    )
+    template = DB.query_one("SELECT * FROM notification_templates WHERE template_code = ?", ("RETURN_REMINDER_EMAIL",))
+    for reminder in due_rows:
+        reservation = DB.query_one("SELECT * FROM reservations WHERE reservation_id = ?", (reminder["reservation_id"],))
+        if not reservation:
+            DB.execute(
+                "UPDATE reservation_reminders SET send_status = ?, failure_reason = ?, updated_at = ? WHERE id = ?",
+                (STATUS_SKIPPED, "reservation missing", iso_now(), reminder["id"]),
+            )
+            continue
+        if reservation["reservation_status"] in ("RETURNED", STATUS_CANCELLED):
+            DB.execute(
+                "UPDATE reservation_reminders SET send_status = ?, updated_at = ? WHERE id = ?",
+                (STATUS_SKIPPED, iso_now(), reminder["id"]),
+            )
+            continue
+        user = DB.query_one("SELECT * FROM users WHERE user_no = ?", (reservation["borrower_no"],))
+        if not user or not user.get("email"):
+            DB.execute(
+                "UPDATE reservation_reminders SET send_status = ?, failure_reason = ?, updated_at = ? WHERE id = ?",
+                (STATUS_FAILED, "email missing", iso_now(), reminder["id"]),
+            )
+            continue
+        mapping = {
+            "user_name": user["user_name"],
+            "device_code": reservation["device_code"],
+            "locker_no": reservation["locker_no"],
+            "end_time": reservation["end_time"],
+        }
+        subject = fill_template(template["subject_template"], mapping) if template else "钥匙归还提醒"
+        content = fill_template(template["content_template"], mapping) if template else "您的钥匙预约即将结束，请尽快归还。"
+        try:
+            send_status, provider_id = send_email(user["email"], subject, content)
+            DB.execute(
+                "INSERT INTO notification_logs (reservation_id, teacher_no, channel_type, receiver, template_code, send_status, provider_message_id, payload_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (reservation["reservation_id"], reservation["borrower_no"], "EMAIL", user["email"], "RETURN_REMINDER_EMAIL", send_status, provider_id, json.dumps(mapping, ensure_ascii=False), iso_now()),
+            )
+            DB.execute(
+                "UPDATE reservation_reminders SET send_status = ?, sent_at = ?, updated_at = ? WHERE id = ?",
+                (send_status, iso_now(), iso_now(), reminder["id"]),
+            )
+        except Exception as exc:
+            DB.execute(
+                "INSERT INTO notification_logs (reservation_id, teacher_no, channel_type, receiver, template_code, send_status, failure_reason, payload_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (reservation["reservation_id"], reservation["borrower_no"], "EMAIL", user["email"], "RETURN_REMINDER_EMAIL", STATUS_FAILED, str(exc), json.dumps(mapping, ensure_ascii=False), iso_now()),
+            )
+            DB.execute(
+                "UPDATE reservation_reminders SET send_status = ?, retry_count = retry_count + 1, failure_reason = ?, updated_at = ? WHERE id = ?",
+                (STATUS_FAILED, str(exc), iso_now(), reminder["id"]),
+            )
 
 
 def approve_reservation_internal(reservation_id: str, *, approved_by: str, audit_action: str) -> dict:
@@ -897,11 +1004,8 @@ def approve_reservation_internal(reservation_id: str, *, approved_by: str, audit
         "endTime": item["end_time"],
     }
     start_dt = parse_iso(item["start_time"]) or now_local()
-    end_dt = parse_iso(item["end_time"]) or now_local()
     if TASK_GRANT_USER not in existing_task_types:
         create_task(TASK_GRANT_USER, item["device_code"], item["locker_no"], grant_payload, reservation_id=reservation_id, priority='NORMAL', execute_after=to_iso(start_dt))
-    if TASK_REVOKE_USER not in existing_task_types:
-        create_task(TASK_REVOKE_USER, item["device_code"], item["locker_no"], {"borrowerNo": item["borrower_no"]}, reservation_id=reservation_id, priority='HIGH', execute_after=to_iso(end_dt))
     create_reminder_for_reservation(reservation_id)
     if item["reservation_status"] != 'APPROVED' or not existing_task_types:
         DB.execute(
@@ -923,52 +1027,7 @@ def approve_reservation_internal(reservation_id: str, *, approved_by: str, audit
 async def reminder_loop() -> None:
     while True:
         try:
-            settings = DB.query_one("SELECT * FROM notification_settings LIMIT 1") or {}
-            if int(settings.get("email_enabled", 1)):
-                due_rows = DB.query_all(
-                    "SELECT * FROM reservation_reminders WHERE channel_type = 'EMAIL' AND send_status = ? AND trigger_at <= ?",
-                    (STATUS_PENDING, iso_now()),
-                )
-                template = DB.query_one("SELECT * FROM notification_templates WHERE template_code = ?", ("RETURN_REMINDER_EMAIL",))
-                for reminder in due_rows:
-                    reservation = DB.query_one("SELECT * FROM reservations WHERE reservation_id = ?", (reminder["reservation_id"],))
-                    if not reservation:
-                        DB.execute("UPDATE reservation_reminders SET send_status = ?, failure_reason = ?, updated_at = ? WHERE id = ?", (STATUS_SKIPPED, "reservation missing", iso_now(), reminder["id"]))
-                        continue
-                    if reservation["reservation_status"] in ("RETURNED", STATUS_CANCELLED):
-                        DB.execute("UPDATE reservation_reminders SET send_status = ?, updated_at = ? WHERE id = ?", (STATUS_SKIPPED, iso_now(), reminder["id"]))
-                        continue
-                    user = DB.query_one("SELECT * FROM users WHERE user_no = ?", (reservation["borrower_no"],))
-                    if not user or not user.get("email"):
-                        DB.execute("UPDATE reservation_reminders SET send_status = ?, failure_reason = ?, updated_at = ? WHERE id = ?", (STATUS_FAILED, "email missing", iso_now(), reminder["id"]))
-                        continue
-                    mapping = {
-                        "user_name": user["user_name"],
-                        "device_code": reservation["device_code"],
-                        "locker_no": reservation["locker_no"],
-                        "end_time": reservation["end_time"],
-                    }
-                    subject = fill_template(template["subject_template"], mapping) if template else "钥匙归还提醒"
-                    content = fill_template(template["content_template"], mapping) if template else "您的钥匙预约即将结束，请尽快归还。"
-                    try:
-                        send_status, provider_id = send_email_message(user["email"], subject, content)
-                        DB.execute(
-                            "INSERT INTO notification_logs (reservation_id, teacher_no, channel_type, receiver, template_code, send_status, provider_message_id, payload_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                            (reservation["reservation_id"], reservation["borrower_no"], "EMAIL", user["email"], "RETURN_REMINDER_EMAIL", send_status, provider_id, json.dumps(mapping, ensure_ascii=False), iso_now()),
-                        )
-                        DB.execute(
-                            "UPDATE reservation_reminders SET send_status = ?, sent_at = ?, updated_at = ? WHERE id = ?",
-                            (send_status, iso_now(), iso_now(), reminder["id"]),
-                        )
-                    except Exception as exc:
-                        DB.execute(
-                            "INSERT INTO notification_logs (reservation_id, teacher_no, channel_type, receiver, template_code, send_status, failure_reason, payload_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                            (reservation["reservation_id"], reservation["borrower_no"], "EMAIL", user["email"], "RETURN_REMINDER_EMAIL", STATUS_FAILED, str(exc), json.dumps(mapping, ensure_ascii=False), iso_now()),
-                        )
-                        DB.execute(
-                            "UPDATE reservation_reminders SET send_status = ?, retry_count = retry_count + 1, failure_reason = ?, updated_at = ? WHERE id = ?",
-                            (STATUS_FAILED, str(exc), iso_now(), reminder["id"]),
-                        )
+            process_due_email_reminders()
         except Exception:
             pass
         await asyncio.sleep(20)
@@ -1048,6 +1107,7 @@ def create_user(payload: UserCreate) -> dict:
 def student_register(payload: StudentRegisterPayload) -> dict:
     ensure_student_registration_payload(payload.email, payload.phone, payload.face_image_base64)
     ensure_password_valid(payload.password)
+    ensure_sms_code_valid(normalize_phone(payload.phone), payload.sms_code.strip())
     item = upsert_user(
         user_no=payload.student_no,
         user_name=payload.student_name,
@@ -1067,6 +1127,15 @@ def student_register(payload: StudentRegisterPayload) -> dict:
         "department": item.get("department", ""),
     })
     return {"ok": True, "item": public_user(item)}
+
+
+@app.post("/api/students/register/send-code")
+def send_student_register_code(payload: StudentRegisterSendCodePayload) -> dict:
+    phone = normalize_phone(payload.phone)
+    if not phone:
+        raise HTTPException(status_code=400, detail="phone required")
+    result = send_sms_verify_code(phone)
+    return {"ok": True, "message": result["message"]}
 
 
 @app.get("/api/students/{student_no}")
@@ -1354,7 +1423,7 @@ def create_cabinet(payload: CabinetCreate) -> dict:
             "INSERT OR IGNORE INTO lockers (device_code, locker_no, locker_status, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
             (payload.device_code, locker_no, 'AVAILABLE', now, now),
         )
-    cabinet = DB.query_one("SELECT * FROM cabinets WHERE device_code = ?", (payload.device_code,))
+    cabinet = DB.query_one("SELECT * FROM cabinets WHERE device_code = ?", (payload.device_code,)) or {}
     emit_cloud_event("CABINET_UPSERT", payload.device_code, {
         "deviceCode": cabinet.get("device_code", ""),
         "deviceName": cabinet.get("device_name", ""),
@@ -1491,7 +1560,7 @@ def cancel_reservation(reservation_id: str) -> dict:
         raise HTTPException(status_code=404, detail="not found")
     DB.execute("UPDATE reservations SET reservation_status = ?, updated_at = ? WHERE reservation_id = ?", (STATUS_CANCELLED, iso_now(), reservation_id))
     if item["reservation_status"] in ('APPROVED', 'IN_USE'):
-        create_task(TASK_REVOKE_USER, item["device_code"], item["locker_no"], {"borrowerNo": item["borrower_no"]}, reservation_id=reservation_id, priority='HIGH', execute_after=iso_now())
+        ensure_immediate_revoke(item)
     DB.execute("UPDATE reservation_reminders SET send_status = ?, updated_at = ? WHERE reservation_id = ? AND send_status = ?", (STATUS_SKIPPED, iso_now(), reservation_id, STATUS_PENDING))
     emit_cloud_event("RESERVATION_CANCELLED", reservation_id, {
         "reservationId": reservation_id,
@@ -1739,12 +1808,16 @@ def agent_task_result(task_id: str, payload: TaskResultPayload) -> dict:
 @app.post("/api/agent/device-records/batch")
 def agent_device_records(payload: DeviceRecordsBatch) -> dict:
     for record in payload.records:
+        operator_value = record.get("operator_type")
+        if operator_value is None:
+            operator_value = record.get("operatorType")
+        normalized_operator = int(operator_value) if operator_value is not None else 0
         normalized = {
             "record_id": record.get("record_id") or record.get("recordId") or uuid.uuid4().hex,
             "device_code": record.get("device_code") or record.get("deviceName") or "",
             "locker_no": record.get("locker_no") or record.get("openLockNo") or record.get("lockNo") or "",
             "user_no": record.get("user_no") or record.get("userNo") or "",
-            "operator_type": int(record.get("operator_type") if record.get("operator_type") is not None else record.get("operatorType", 0)),
+            "operator_type": normalized_operator,
             "open_type": str(record.get("open_type") or record.get("openType") or "0"),
             "record_source": record.get("record_source") or "DEVICE",
             "record_time": to_iso(record.get("record_time") or record.get("regTime") or iso_now()),

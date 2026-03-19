@@ -540,6 +540,10 @@
           <input id="registerStudentPassword" type="password" placeholder="请设置登录密码，至少 6 位" />
         </div>
         <div class="form-group">
+          <label>短信验证码</label>
+          <input id="registerSmsCode" placeholder="请输入注册短信验证码" />
+        </div>
+        <div class="form-group">
           <label>人像照片</label>
           <div class="upload-row">
             <input id="registerStudentFace" type="file" accept="image/*" />
@@ -548,6 +552,7 @@
         </div>
         <img id="registerPreview" class="preview" alt="" />
         <div class="action-bar">
+          <button class="secondary" onclick="sendRegisterCode()">发送验证码</button>
           <button onclick="registerStudent()">提交注册</button>
         </div>
         <div id="registerStatus" class="status"></div>
@@ -777,9 +782,17 @@ function renderSession(){
 async function registerStudent(){
   try{
     const faceImage = await readFileAsDataUrl(registerStudentFace);
-    const body={student_no:registerStudentNo.value.trim(),student_name:registerStudentName.value.trim(),email:registerStudentEmail.value.trim(),phone:registerStudentPhone.value.trim(),department:registerStudentDept.value.trim(),face_image_base64:faceImage,password:registerStudentPassword.value};
+    const body={student_no:registerStudentNo.value.trim(),student_name:registerStudentName.value.trim(),email:registerStudentEmail.value.trim(),phone:registerStudentPhone.value.trim(),department:registerStudentDept.value.trim(),face_image_base64:faceImage,password:registerStudentPassword.value,sms_code:registerSmsCode.value.trim()};
     const result = await api('/api/students/register',{method:'POST',body:JSON.stringify(body)});
     setStatus('registerStatus', result);
+  }catch(error){setStatus('registerStatus', error.message)}
+}
+
+async function sendRegisterCode(){
+  try{
+    const body={student_no:registerStudentNo.value.trim(),phone:registerStudentPhone.value.trim()};
+    const result = await api('/api/students/register/send-code',{method:'POST',body:JSON.stringify(body)});
+    setStatus('registerStatus', result.message || result);
   }catch(error){setStatus('registerStatus', error.message)}
 }
 
